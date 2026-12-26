@@ -810,6 +810,10 @@
         "description": "チャンネルのダイレクトメッセージを有効化",
         "hint": "有効にすると、ボットがチャンネルのダイレクトメッセージを受信できます。"
       },
+      "enable_group_member_event": {
+        "description": "グループメンバーイベントを有効化",
+        "hint": "有効にすると、GROUP_MEMBER_EVENT（1 << 24）を購読して GROUP_JOIN_REQUEST などのグループメンバーイベントを受信できます。QQ オープンプラットフォームでの権限有効化と、ボットのグループ管理者権限が必要です。"
+      },
       "id": {
         "description": "ボット名",
         "hint": "ボット名"

@@ -105,5 +105,6 @@
 - secret: QQ 官方机器人中获取的 secret。
 - 启用消息列表单聊(enable_group_c2c): 如果需要通过 QQ 消息列表私聊机器人，保持开启。
 - 启用频道私聊(enable_guild_direct_message): 如果需要频道私聊，保持开启。
+- 启用群成员事件(enable_group_member_event): 如果需要订阅 `GROUP_MEMBER_EVENT`（`1 << 24`）以接收 `GROUP_JOIN_REQUEST` 等群成员事件，可开启此项（需先在 QQ 开放平台开通对应权限，且机器人须为群管理员）。
 
 点击 `保存`。

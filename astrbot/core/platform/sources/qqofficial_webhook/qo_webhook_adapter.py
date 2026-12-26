@@ -15,8 +15,10 @@ from astrbot.core.utils.webhook_utils import log_webhook_info
 
 from ...register import register_platform_adapter
 from ..qqofficial.qqofficial_platform_adapter import (
+    GroupJoinRequestEvent,
     QQOfficialPlatformAdapter,
     _ensure_group_message_create_parser,
+    _handle_group_join_request,
     _handle_interaction_create,
 )
 from .qo_webhook_event import QQOfficialWebhookMessageEvent
@@ -92,6 +94,14 @@ class botClient(Client):
             interaction: QQ interaction payload parsed by qq-botpy.
         """
         await _handle_interaction_create(self, interaction)
+
+    async def on_group_join_request(self, request: GroupJoinRequestEvent) -> None:
+        """Handle a QQ GROUP_JOIN_REQUEST event delivered by webhook.
+
+        Args:
+            request: Parsed QQ group join request payload.
+        """
+        await _handle_group_join_request(self, request)
 
     def _commit(self, abm: AstrBotMessage) -> None:
         self.platform.remember_session_message_id(abm.session_id, abm.message_id)

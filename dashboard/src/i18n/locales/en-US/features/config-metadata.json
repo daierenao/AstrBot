@@ -705,6 +705,10 @@
         "description": "Enable Guild Direct Messages",
         "hint": "When enabled, the bot can receive guild direct messages."
       },
+      "enable_group_member_event": {
+        "description": "Enable Group Member Events",
+        "hint": "When enabled, the bot subscribes to GROUP_MEMBER_EVENT (1 << 24) to receive group member events such as GROUP_JOIN_REQUEST. Requires the permission to be enabled on the QQ Open Platform and the bot to be a group admin."
+      },
       "id": {
         "description": "Bot Name",
         "hint": "Bot name"

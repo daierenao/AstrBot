@@ -101,5 +101,6 @@ If QR setup is unavailable, choose `Manual setup` and fill in:
 - `secret`: from QQ Official Bot platform.
 - Enable group/C2C message list (`enable_group_c2c`): keep enabled if you need QQ message-list private chat.
 - Enable guild direct message (`enable_guild_direct_message`): keep enabled if you need guild direct messages.
+- Enable group member events (`enable_group_member_event`): enable if you need to subscribe to `GROUP_MEMBER_EVENT` (`1 << 24`) for events such as `GROUP_JOIN_REQUEST` (requires the permission on QQ Open Platform and group admin privileges for the bot).
 
 Click `Save`.

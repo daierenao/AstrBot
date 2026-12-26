@@ -5,6 +5,7 @@ import logging
 import os
 import random
 import time
+from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
@@ -48,9 +49,10 @@ from astrbot.core.utils.media_utils import MediaResolver
 
 from ...register import register_platform_adapter
 from .qqofficial_group_info import get_qq_group
-from .qqofficial_message_event import QQOfficialMessageEvent
+from .qqofficial_message_event import GroupJoinRequestEvent, QQOfficialMessageEvent
 
 LOGIN_RETRY_DELAY = 5
+GROUP_MEMBER_EVENT_INTENT = 1 << 24
 
 # remove logger handler
 for handler in logging.root.handlers[:]:
@@ -178,6 +180,7 @@ def _ensure_group_message_create_parser() -> None:
         "group_at_message_create": ("group_at_message_create", PatchedGroupMessage),
         "c2c_message_create": ("c2c_message_create", PatchedC2CMessage),
         "group_message_create": ("group_message_create", PatchedGroupMessage),
+        "group_join_request": ("group_join_request", GroupJoinRequestEvent),
     }
     for parser_name, (event_name, message_cls) in parser_specs.items():
         setattr(
@@ -207,6 +210,28 @@ async def _handle_interaction_create(client: Any, interaction: Interaction) -> N
 
     await client.api.on_interaction_result(interaction.id, 0)
     client.platform.remember_session_scene(abm.session_id, interaction.scene)
+    client.platform.commit_event(client.platform.create_event(abm))
+
+
+async def _handle_group_join_request(
+    client: Any, request: GroupJoinRequestEvent
+) -> None:
+    """Parse and dispatch a QQ GROUP_JOIN_REQUEST event.
+
+    Args:
+        client: QQ websocket or webhook bot client.
+        request: QQ group join request payload parsed from gateway or webhook.
+    """
+    try:
+        abm = await QQOfficialPlatformAdapter._parse_group_join_request_from_qqofficial(
+            request,
+            bot=client,
+        )
+    except ValueError as exc:
+        logger.warning("[QQOfficial] Ignore invalid group join request: %s", exc)
+        return
+
+    client.platform.remember_session_scene(abm.session_id, "group")
     client.platform.commit_event(client.platform.create_event(abm))
 
 
@@ -328,6 +353,14 @@ class botClient(Client):
         """
         await _handle_interaction_create(self, interaction)
 
+    async def on_group_join_request(self, request: GroupJoinRequestEvent) -> None:
+        """Handle a QQ GROUP_JOIN_REQUEST event.
+
+        Args:
+            request: Parsed QQ group join request payload.
+        """
+        await _handle_group_join_request(self, request)
+
     def _commit(self, abm: AstrBotMessage) -> None:
         self.platform.remember_session_message_id(abm.session_id, abm.message_id)
         self.platform.commit_event(self.platform.create_event(abm))
@@ -369,21 +402,19 @@ class QQOfficialPlatformAdapter(Platform):
 
         self.appid = platform_config["appid"]
         self.secret = platform_config["secret"]
-        qq_group = platform_config["enable_group_c2c"]
-        guild_dm = platform_config["enable_guild_direct_message"]
-        if qq_group:
-            self.intents = botpy.Intents(
-                public_messages=True,
-                public_guild_messages=True,
-                direct_message=guild_dm,
-                interaction=True,
-            )
-        else:
-            self.intents = botpy.Intents(
-                public_guild_messages=True,
-                direct_message=guild_dm,
-                interaction=True,
-            )
+        qq_group = bool(platform_config["enable_group_c2c"])
+        guild_dm = bool(platform_config["enable_guild_direct_message"])
+        group_member_event = bool(
+            platform_config.get("enable_group_member_event", False)
+        )
+        self.intents = botpy.Intents(
+            public_messages=qq_group,
+            public_guild_messages=True,
+            direct_message=guild_dm,
+            interaction=True,
+        )
+        if group_member_event:
+            self.intents.set_flag(GROUP_MEMBER_EVENT_INTENT, True)
         self.client = botClient(
             intents=self.intents,
             bot_log=False,
@@ -773,6 +804,59 @@ class QQOfficialPlatformAdapter(Platform):
         )
         abm.sender = MessageMember(sender_id)
         abm.message = [component]
+        abm.message_str = ""
+        return abm
+
+    @staticmethod
+    async def _parse_group_join_request_from_qqofficial(
+        request: GroupJoinRequestEvent,
+        *,
+        bot: Client | None = None,
+    ) -> AstrBotMessage:
+        """Convert a QQ GROUP_JOIN_REQUEST payload into an AstrBot message.
+
+        Args:
+            request: Parsed QQ group join request event.
+            bot: Authenticated client used for cached QQ group metadata lookups.
+
+        Returns:
+            Normalized AstrBot message with ``MessageType.OTHER_MESSAGE``.
+
+        Raises:
+            ValueError: The join request lacks a group or applicant OpenID.
+        """
+        group_openid = request.group_openid.strip()
+        member_openid = request.member_openid.strip()
+        if not group_openid:
+            raise ValueError("QQ group join request has no group_openid.")
+        if not member_openid:
+            raise ValueError("QQ group join request has no member_openid.")
+
+        timestamp = int(time.time())
+        if request.apply_at:
+            try:
+                timestamp = int(datetime.fromisoformat(request.apply_at).timestamp())
+            except ValueError:
+                pass
+
+        abm = AstrBotMessage()
+        abm.type = MessageType.OTHER_MESSAGE
+        abm.timestamp = timestamp
+        abm.raw_message = request
+        abm.message_id = request.join_request_id or request.event_id or ""
+        abm.self_id = "qq_official"
+        connection = getattr(bot, "_connection", None)
+        robot = getattr(getattr(connection, "state", None), "robot", None)
+        robot_id = getattr(robot, "id", None)
+        if robot_id:
+            abm.self_id = str(robot_id)
+
+        abm.group = Group(group_id=group_openid)
+        if bot is not None:
+            await get_qq_group(bot, abm.group)
+        abm.session_id = group_openid
+        abm.sender = MessageMember(user_id=member_openid, nickname=request.username)
+        abm.message = []
         abm.message_str = ""
         return abm
 

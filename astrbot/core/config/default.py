@@ -348,6 +348,7 @@ CONFIG_METADATA_2 = {
                         "secret": "",
                         "enable_group_c2c": True,
                         "enable_guild_direct_message": True,
+                        "enable_group_member_event": False,
                     },
                     "QQ 官方机器人（Webhook）": {
                         "id": "default",
@@ -946,6 +947,11 @@ CONFIG_METADATA_2 = {
                         "description": "启用频道私聊",
                         "type": "bool",
                         "hint": "启用后，机器人可以接收到频道的私聊消息。",
+                    },
+                    "enable_group_member_event": {
+                        "description": "启用群成员事件",
+                        "type": "bool",
+                        "hint": "启用后，机器人将订阅 GROUP_MEMBER_EVENT（1 << 24）以接收用户申请加群（GROUP_JOIN_REQUEST）等群成员事件。需先在 QQ 开放平台开通对应权限，且机器人须为群管理员。",
                     },
                     "ws_reverse_host": {
                         "description": "反向 Websocket 主机",

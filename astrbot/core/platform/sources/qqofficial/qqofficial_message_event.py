@@ -112,6 +112,84 @@ class _UserInfoRoute(Route):
     DOMAIN = "api.bot.qq.com"
 
 
+class GroupJoinRequestEvent:
+    """QQ Official ``GROUP_JOIN_REQUEST`` event payload."""
+
+    __slots__ = (
+        "_api",
+        "event_id",
+        "raw_data",
+        "group_openid",
+        "join_request_id",
+        "member_openid",
+        "username",
+        "apply_at",
+        "apply_source",
+        "invited_by",
+        "bot",
+        "risk_tips",
+        "verify_info",
+        "auto_approved",
+    )
+
+    def __init__(
+        self,
+        api: Any,
+        event_id: str | None,
+        data: dict[str, Any] | None,
+    ) -> None:
+        if not isinstance(data, dict):
+            data = {}
+        self._api = api
+        self.event_id = str(event_id) if event_id else None
+        self.raw_data = data
+        self.group_openid = str(data.get("group_openid") or "")
+        self.join_request_id = str(data.get("join_request_id") or "")
+        self.member_openid = str(data.get("member_openid") or "")
+        self.username = str(data.get("username") or "")
+        self.apply_at = str(data.get("apply_at") or "")
+        self.apply_source = str(data.get("apply_source") or "")
+        invited_by = data.get("invited_by")
+        self.invited_by = str(invited_by) if invited_by else None
+        self.bot = bool(data.get("bot", False))
+        risk_tips = data.get("risk_tips")
+        self.risk_tips = str(risk_tips) if risk_tips else None
+        verify_info = data.get("verify_info")
+        self.verify_info = verify_info if isinstance(verify_info, dict) else {}
+        auto_approved = data.get("auto_approved")
+        self.auto_approved = auto_approved if isinstance(auto_approved, dict) else None
+
+    def to_dict(self) -> dict[str, Any]:
+        """Return a dictionary snapshot of the join request fields.
+
+        Returns:
+            Dictionary containing the normalized join request metadata.
+        """
+        return {
+            "event_id": self.event_id,
+            "group_openid": self.group_openid,
+            "join_request_id": self.join_request_id,
+            "member_openid": self.member_openid,
+            "username": self.username,
+            "apply_at": self.apply_at,
+            "apply_source": self.apply_source,
+            "invited_by": self.invited_by,
+            "bot": self.bot,
+            "risk_tips": self.risk_tips,
+            "verify_info": self.verify_info,
+            "auto_approved": self.auto_approved,
+        }
+
+    def __repr__(self) -> str:
+        return str(
+            {
+                slot: getattr(self, slot)
+                for slot in self.__slots__
+                if not slot.startswith("_") and slot != "raw_data"
+            }
+        )
+
+
 class QQOfficialMessageEvent(AstrMessageEvent):
     MARKDOWN_NOT_ALLOWED_ERROR = "不允许发送原生 markdown"
     IMAGE_FILE_TYPE = 1
@@ -145,6 +223,20 @@ class QQOfficialMessageEvent(AstrMessageEvent):
             avatar = getattr(source.author, "avatar", None)
             if isinstance(avatar, str) and avatar.strip():
                 self.set_extra("sender_avatar", avatar)
+        elif isinstance(source, GroupJoinRequestEvent):
+            self.set_extra("qq_event_type", "GROUP_JOIN_REQUEST")
+            self.set_extra("group_join_request", source.to_dict())
+
+    def get_group_join_request(self) -> GroupJoinRequestEvent | None:
+        """Return the QQ group join request payload for this event, if any.
+
+        Returns:
+            The parsed GroupJoinRequestEvent, or None for other event types.
+        """
+        source = getattr(self.message_obj, "raw_message", None)
+        if isinstance(source, GroupJoinRequestEvent):
+            return source
+        return None
 
     def get_sender_group_nickname(self) -> str | None:
         """Get the sender's nickname in the current QQ group.
@@ -231,7 +323,7 @@ class QQOfficialMessageEvent(AstrMessageEvent):
         )
         source = self.message_obj.raw_message
 
-        if isinstance(source, botpy.message.GroupMessage):
+        if isinstance(source, (botpy.message.GroupMessage, GroupJoinRequestEvent)):
             return await get_qq_group(self.bot, group)
 
         if isinstance(source, botpy.message.Message):
@@ -481,7 +573,8 @@ class QQOfficialMessageEvent(AstrMessageEvent):
             | botpy.message.GroupMessage
             | botpy.message.DirectMessage
             | botpy.message.C2CMessage
-            | Interaction,
+            | Interaction
+            | GroupJoinRequestEvent,
         ):
             raise ValueError(
                 f"[QQOfficial] Cannot send reply: unsupported raw_message type {type(source).__name__}"
@@ -498,7 +591,10 @@ class QQOfficialMessageEvent(AstrMessageEvent):
         ) = await QQOfficialMessageEvent._parse_to_qqofficial(
             message_to_send,
             allow_at_everyone=isinstance(
-                source, botpy.message.GroupMessage | botpy.message.Message
+                source,
+                botpy.message.GroupMessage
+                | botpy.message.Message
+                | GroupJoinRequestEvent,
             )
             or (isinstance(source, Interaction) and source.scene in ("group", "guild")),
         )
@@ -563,7 +659,7 @@ class QQOfficialMessageEvent(AstrMessageEvent):
                 "markdown": MarkdownPayload(content=plain_text) if plain_text else None,
                 "msg_type": 2,
             }
-        if isinstance(source, Interaction):
+        if isinstance(source, Interaction | GroupJoinRequestEvent):
             if source.event_id:
                 payload["event_id"] = source.event_id
         else:
@@ -604,7 +700,11 @@ class QQOfficialMessageEvent(AstrMessageEvent):
         ret = None
 
         match source:
-            case botpy.message.GroupMessage() | Interaction(scene="group"):
+            case (
+                botpy.message.GroupMessage()
+                | GroupJoinRequestEvent()
+                | Interaction(scene="group")
+            ):
                 if not source.group_openid:
                     raise ValueError("[QQOfficial] Group reply has no group_openid.")
 
