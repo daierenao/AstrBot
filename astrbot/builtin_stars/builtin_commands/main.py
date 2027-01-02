@@ -11,6 +11,8 @@ from .commands import (
     SandboxCommand,
     SetUnsetCommands,
     SIDCommand,
+    TTSCommand,
+    TTSCommandTriggerFilter,
 )
 
 
@@ -26,6 +28,7 @@ class Main(star.Star):
         self.sandbox_c = SandboxCommand(self.context)
         self.setunset_c = SetUnsetCommands(self.context)
         self.sid_c = SIDCommand(self.context)
+        self.tts_c = TTSCommand(self.context)
 
     @filter.command("help")
     async def help(self, event: AstrMessageEvent) -> None:
@@ -96,3 +99,9 @@ class Main(star.Star):
     async def sandbox(self, event: AstrMessageEvent, action: GreedyStr) -> None:
         """Inspect or reset the current session's sandbox workspace"""
         await self.sandbox_c.sandbox(event, action)
+
+    @filter.command("tts", alias={"语音"})
+    @filter.custom_filter(TTSCommandTriggerFilter)
+    async def tts(self, event: AstrMessageEvent, content: GreedyStr) -> None:
+        """Force a voice reply for this message"""
+        await self.tts_c.tts(event, content)

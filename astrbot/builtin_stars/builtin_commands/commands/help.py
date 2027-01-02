@@ -41,6 +41,11 @@ class HelpCommand:
             cfg.get("provider_settings", {}).get("computer_use_runtime", "none")
             == "sandbox"
         )
+        tts_cfg = cfg.get("provider_tts_settings", {})
+        tts_command_enabled = bool(
+            tts_cfg.get("enable", False)
+            and tts_cfg.get("command_trigger_enable", False)
+        )
 
         lines: list[str] = []
 
@@ -71,6 +76,13 @@ class HelpCommand:
                     and item.get("module_path")
                     == "astrbot.builtin_stars.builtin_commands.main"
                     and not sandbox_enabled
+                ):
+                    continue
+                if (
+                    item.get("handler_name") == "tts"
+                    and item.get("module_path")
+                    == "astrbot.builtin_stars.builtin_commands.main"
+                    and not tts_command_enabled
                 ):
                     continue
 

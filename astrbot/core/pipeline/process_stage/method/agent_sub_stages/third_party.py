@@ -38,6 +38,12 @@ from astrbot.core.provider.entities import (
     ProviderRequest,
 )
 from astrbot.core.star.star_handler import EventType
+from astrbot.core.tts_trigger import (
+    TTS_FORCE_TRIGGER_EXTRA_KEY,
+    TTS_FORCE_TRIGGER_SYSTEM_REMINDER,
+    is_tts_force_triggered,
+    should_inject_tts_system_prompt,
+)
 from astrbot.core.utils.active_event_registry import active_event_registry
 from astrbot.core.utils.config_number import coerce_int_config
 from astrbot.core.utils.media_utils import describe_media_ref
@@ -305,7 +311,11 @@ class ThirdPartyAgentSubStage(Stage):
         prefix_text = event.message_str
         if event.get_platform_name() == "lark":
             prefix_text = prefix_text.lstrip()
-        if provider_wake_prefix and prefix_text.startswith(provider_wake_prefix):
+        if (
+            provider_wake_prefix
+            and event.get_extra(TTS_FORCE_TRIGGER_EXTRA_KEY) != "command"
+            and prefix_text.startswith(provider_wake_prefix)
+        ):
             req.prompt = prefix_text[len(provider_wake_prefix) :]
         for comp in event.message_obj.message:
             if isinstance(comp, Image):
@@ -339,6 +349,15 @@ class ThirdPartyAgentSubStage(Stage):
         )
         if empty_prompt and not req.image_urls and not req.audio_urls:
             return
+
+        if is_tts_force_triggered(event):
+            tts_cfg = self.ctx.astrbot_config.get("provider_tts_settings", {})
+            if should_inject_tts_system_prompt(event, tts_cfg):
+                req.system_prompt = (
+                    f"{req.system_prompt}\n{TTS_FORCE_TRIGGER_SYSTEM_REMINDER}"
+                    if req.system_prompt
+                    else TTS_FORCE_TRIGGER_SYSTEM_REMINDER
+                )
 
         custom_error_message = await self._resolve_persona_custom_error_message(event)
         set_persona_custom_error_message_on_event(event, custom_error_message)

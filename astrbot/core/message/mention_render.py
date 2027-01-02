@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 from astrbot.core.agent.message import TextPart
 from astrbot.core.message.components import At, AtAll, Plain
 from astrbot.core.platform.message_type import MessageType
+from astrbot.core.tts_trigger import TTS_COMMAND_PREFIX_EXTRA_KEY
 from astrbot.core.utils.quoted_message.chain_parser import ReplyChainParser
 
 if TYPE_CHECKING:
@@ -85,8 +86,10 @@ def supplement_mention_display(
             message_str cannot decide this because it may still hold an
             already-consumed provider wake prefix.
     """
+    command_prefix = event.get_extra(TTS_COMMAND_PREFIX_EXTRA_KEY)
     prefixes = [
         str(event.get_extra("_consumed_wake_prefix") or ""),
+        command_prefix if isinstance(command_prefix, str) else "",
         str(event.get_extra("_consumed_provider_prefix") or ""),
     ]
     rendered = render_mention_body(event, prefixes)

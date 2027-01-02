@@ -28,6 +28,7 @@ from astrbot.core.platform.astr_message_event import AstrMessageEvent
 from astrbot.core.provider import Provider
 from astrbot.core.provider.entities import ProviderRequest
 from astrbot.core.star.context import Context
+from astrbot.core.tts_trigger import TTS_FORCE_TRIGGER_EXTRA_KEY
 from astrbot.core.utils.media_utils import (
     describe_media_ref,
     is_file_uri,
@@ -99,6 +100,7 @@ async def collect_initial_request(
             if (
                 provider_wake_prefix
                 and not isinstance(event, AgentWakeupEvent)
+                and event.get_extra(TTS_FORCE_TRIGGER_EXTRA_KEY) != "command"
                 and prefix_text.startswith(provider_wake_prefix)
             ):
                 req.prompt = prefix_text[len(provider_wake_prefix) :]

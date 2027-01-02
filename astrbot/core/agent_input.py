@@ -17,6 +17,12 @@ from astrbot.core.platform.agent_wakeup_event import AgentWakeupEvent
 from astrbot.core.platform.astr_message_event import AstrMessageEvent
 from astrbot.core.provider import Provider
 from astrbot.core.provider.entities import ProviderRequest
+from astrbot.core.tts_trigger import (
+    TTS_FORCE_TRIGGER_EXTRA_KEY,
+    TTS_FORCE_TRIGGER_SYSTEM_REMINDER,
+    is_tts_force_triggered,
+    should_inject_tts_system_prompt,
+)
 from astrbot.core.utils.file_extract import extract_file_moonshotai
 from astrbot.core.utils.image_input import prepare_request_images
 from astrbot.core.utils.media_utils import (
@@ -193,6 +199,7 @@ def matches_provider_wake_prefix(
         isinstance(event, AgentWakeupEvent)
         or not provider_wake_prefix
         or event.get_platform_name() == "webchat"
+        or event.get_extra(TTS_FORCE_TRIGGER_EXTRA_KEY) == "command"
         or message_str.startswith(provider_wake_prefix)
     )
 
@@ -354,6 +361,20 @@ async def prepare_input_content(
     if not req.session_id:
         req.session_id = event.unified_msg_origin
     append_system_reminders(event, req, cfg, config.timezone)
+    if is_tts_force_triggered(event):
+        get_config = getattr(plugin_context, "get_config", None)
+        effective_cfg = (
+            get_config(umo=event.unified_msg_origin) if callable(get_config) else {}
+        )
+        tts_cfg = (
+            effective_cfg.get("provider_tts_settings", {})
+            if isinstance(effective_cfg, dict)
+            else {}
+        )
+        if should_inject_tts_system_prompt(event, tts_cfg):
+            req.extra_user_content_parts.append(
+                TextPart(text=TTS_FORCE_TRIGGER_SYSTEM_REMINDER).mark_as_temp()
+            )
     return PreparedRequest(req, prepared_images, captioned_refs, max_size)
 
 
@@ -442,6 +463,7 @@ async def prepare_agent_input(
         and request is None
         and provider_wake_prefix
         and not isinstance(event, AgentWakeupEvent)
+        and event.get_extra(TTS_FORCE_TRIGGER_EXTRA_KEY) != "command"
     ):
         text = event.message_str or ""
         if event.get_platform_name() == "lark":

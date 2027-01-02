@@ -42,6 +42,10 @@ MESSAGES = {
         "sandbox_reset_done": "✅ 当前会话的沙盒已重置。",
         "sandbox_reset_with_workspace": "✅ 当前会话的沙盒及持久化工作区（{workspace_id}）已清空，下次将自动创建新工作区。",
         "sandbox_reset_failed": "❌ 重置沙盒工作区失败: {error}",
+        "tts_command_not_enabled": "当前会话未启用指令强制触发语音，请在 TTS 设置中开启后使用。",
+        "tts_command_usage": "用法: /tts <内容>（别名: /语音 <内容>）",
+        "tts_no_provider": "❌ 当前会话未配置语音合成（TTS）提供商。",
+        "tts_cooldown": "⏳ 强制语音触发冷却中，请 {seconds} 秒后再试。",
         "command.help": "显示帮助信息",
         "command.sid": "获取会话 ID 及相关信息",
         "command.name": "设置当前 UMO 的显示名称",
@@ -54,6 +58,7 @@ MESSAGES = {
         "command.set_variable": "设置会话变量",
         "command.unset_variable": "移除会话变量",
         "command.sandbox": "查看或重置当前会话的沙盒工作区",
+        "command.tts": "强制本次回复以语音发送",
     },
     "en-US": {
         "no_commands": "No enabled built-in commands.",
@@ -96,6 +101,10 @@ MESSAGES = {
         "sandbox_reset_done": "✅ The current session's sandbox has been reset.",
         "sandbox_reset_with_workspace": "✅ Cleared the current session's sandbox and persistent workspace ({workspace_id}). A fresh workspace will be created on next use.",
         "sandbox_reset_failed": "❌ Failed to reset sandbox workspace: {error}",
+        "tts_command_not_enabled": "Command-triggered voice replies are not enabled for this session. Enable it in TTS settings first.",
+        "tts_command_usage": "Usage: /tts <content> (alias: /语音 <content>)",
+        "tts_no_provider": "❌ No text-to-speech (TTS) provider is configured for this session.",
+        "tts_cooldown": "⏳ Forced voice reply is on cooldown. Please try again in {seconds}s.",
         "command.help": "Show help message",
         "command.sid": "Get session ID and other related information",
         "command.name": "Set display name for current UMO",
@@ -108,6 +117,7 @@ MESSAGES = {
         "command.set_variable": "Set session variable",
         "command.unset_variable": "Unset session variable",
         "command.sandbox": "Inspect or reset the current session's sandbox workspace",
+        "command.tts": "Force a voice reply for this message",
     },
 }
 

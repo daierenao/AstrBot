@@ -1,9 +1,15 @@
 from collections.abc import AsyncGenerator
 from contextlib import aclosing
 
+from astrbot.core.agent_input import matches_provider_wake_prefix
 from astrbot.core.config.agent import normalize_agent
 from astrbot.core.platform.agent_wakeup_event import AgentWakeupEvent
 from astrbot.core.platform.astr_message_event import AstrMessageEvent
+from astrbot.core.tts_trigger import (
+    TTS_KEYWORD_CHECKED_EXTRA_KEY,
+    match_tts_trigger_keyword,
+    maybe_activate_keyword_tts_trigger,
+)
 
 from ...context import PipelineContext
 from ...stage import Stage
@@ -31,9 +37,8 @@ class AgentRequestSubStage(Stage):
             raise RuntimeError(f"Agent runtime unavailable: {agent_runner_type}")
 
     async def process(self, event: AstrMessageEvent) -> AsyncGenerator[None, None]:
-        config = self.ctx.plugin_manager.context.get_config(
-            umo=event.unified_msg_origin
-        )
+        context = self.ctx.plugin_manager.context
+        config = context.get_config(umo=event.unified_msg_origin)
         if not config["provider_settings"]["enable"]:
             return
 
@@ -41,6 +46,25 @@ class AgentRequestSubStage(Stage):
         for prefix in config["wake_prefix"]:
             if provider_wake_prefix.startswith(prefix):
                 provider_wake_prefix = provider_wake_prefix[len(prefix) :]
+
+        tts_cfg = config.get("provider_tts_settings", {})
+        if (
+            not isinstance(event, AgentWakeupEvent)
+            and event.get_extra(TTS_KEYWORD_CHECKED_EXTRA_KEY) is not True
+            and tts_cfg.get("enable", False)
+            and tts_cfg.get("keyword_trigger_enable", False)
+            and (
+                event.get_extra("provider_request") is not None
+                or matches_provider_wake_prefix(event, provider_wake_prefix)
+            )
+        ):
+            event.set_extra(TTS_KEYWORD_CHECKED_EXTRA_KEY, True)
+            if match_tts_trigger_keyword(event.message_str or "", tts_cfg):
+                tts_provider = await context.get_using_tts_provider_async(
+                    event.unified_msg_origin
+                )
+                if tts_provider:
+                    maybe_activate_keyword_tts_trigger(event, tts_cfg)
 
         agent_config = config.get("agent", {})
         runtime_name = (

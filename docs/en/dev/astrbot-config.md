@@ -183,7 +183,12 @@ The default AstrBot configuration is as follows:
         "provider_id": "",
         "dual_output": false,
         "use_file_service": false,
-        "trigger_probability": 1.0
+        "trigger_probability": 1.0,
+        "keyword_trigger_enable": false,
+        "trigger_keywords": ["发语音", "发条语音", "用语音", "语音回复", "念给我听"],
+        "command_trigger_enable": false,
+        "force_trigger_system_prompt": true,
+        "force_trigger_cooldown": 0
     },
     "provider_ltm_settings": {
         "group_icl_enable": false,
@@ -625,6 +630,26 @@ Whether to enable the file service. Default is `false`. When enabled, the bot pr
 #### `provider_tts_settings.trigger_probability`
 
 TTS trigger probability. Default is `1.0` (always trigger); set a float between `0.0` and `1.0` to trigger voice replies probabilistically.
+
+#### `provider_tts_settings.keyword_trigger_enable`
+
+Whether to enable keyword force-triggered voice replies. Default is `false`. When enabled, any user message containing a keyword from `trigger_keywords` bypasses `trigger_probability` and forces TTS for that reply.
+
+#### `provider_tts_settings.trigger_keywords`
+
+Case-insensitive keyword list used to force voice replies. Default is `["发语音", "发条语音", "用语音", "语音回复", "念给我听"]`.
+
+#### `provider_tts_settings.command_trigger_enable`
+
+Whether to enable command force-triggered voice replies. Default is `false`. When enabled, `/tts <content>` (alias `/语音 <content>`) forces the reply to be converted to voice.
+
+#### `provider_tts_settings.force_trigger_system_prompt`
+
+Whether to attach a temporary system reminder when TTS is force-triggered by a keyword or command. Default is `true`, letting the model know its reply will be automatically converted to voice.
+
+#### `provider_tts_settings.force_trigger_cooldown`
+
+Minimum per-session cooldown in seconds between keyword or command forced voice triggers. Default is `0` (disabled). Administrators are exempt.
 
 #### `provider_ltm_settings`
 

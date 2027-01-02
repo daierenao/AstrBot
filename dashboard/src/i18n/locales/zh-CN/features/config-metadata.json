@@ -166,6 +166,26 @@
         "trigger_probability": {
           "description": "TTS 触发概率",
           "hint": "采用随机概率触发语音回复。"
+        },
+        "keyword_trigger_enable": {
+          "description": "关键词强制触发语音",
+          "hint": "开启后，当用户消息包含触发关键词时，将绕过触发概率强制以语音回复。"
+        },
+        "trigger_keywords": {
+          "description": "TTS 触发关键词",
+          "hint": "用户消息包含任意关键词时强制触发语音回复（不区分大小写）。"
+        },
+        "command_trigger_enable": {
+          "description": "指令强制触发语音",
+          "hint": "开启后，支持使用 /tts <内容> 或 /语音 <内容> 指令强制本次回复转为语音发送。"
+        },
+        "force_trigger_system_prompt": {
+          "description": "强制触发时附带语音提示",
+          "hint": "通过关键词或指令强制触发语音时，临时告知模型本次回复会自动转为语音发送，避免模型误判无法发语音。"
+        },
+        "force_trigger_cooldown": {
+          "description": "强制触发冷却时间（秒）",
+          "hint": "限制同一会话通过关键词或指令强制触发语音的最小间隔（秒），0 表示不限制，管理员豁免。"
         }
       }
     },

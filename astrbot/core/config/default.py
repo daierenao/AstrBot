@@ -246,6 +246,11 @@ DEFAULT_CONFIG = {
         "dual_output": False,
         "use_file_service": False,
         "trigger_probability": 1.0,
+        "keyword_trigger_enable": False,
+        "trigger_keywords": ["发语音", "发条语音", "用语音", "语音回复", "念给我听"],
+        "command_trigger_enable": False,
+        "force_trigger_system_prompt": True,
+        "force_trigger_cooldown": 0,
     },
     "provider_ltm_settings": {
         "group_icl_enable": False,
@@ -3387,6 +3392,22 @@ CONFIG_METADATA_2 = {
                     "trigger_probability": {
                         "type": "float",
                     },
+                    "keyword_trigger_enable": {
+                        "type": "bool",
+                    },
+                    "trigger_keywords": {
+                        "type": "list",
+                        "items": {"type": "string"},
+                    },
+                    "command_trigger_enable": {
+                        "type": "bool",
+                    },
+                    "force_trigger_system_prompt": {
+                        "type": "bool",
+                    },
+                    "force_trigger_cooldown": {
+                        "type": "int",
+                    },
                 },
             },
             "provider_ltm_settings": {
@@ -3842,6 +3863,48 @@ CONFIG_METADATA_3 = {
                         "hint": "采用随机概率触发语音回复。",
                         "type": "float",
                         "slider": {"min": 0, "max": 1, "step": 0.05},
+                        "condition": {
+                            "provider_tts_settings.enable": True,
+                        },
+                    },
+                    "provider_tts_settings.keyword_trigger_enable": {
+                        "description": "关键词强制触发语音",
+                        "hint": "开启后，当用户消息包含触发关键词时，将绕过触发概率强制以语音回复。",
+                        "type": "bool",
+                        "condition": {
+                            "provider_tts_settings.enable": True,
+                        },
+                    },
+                    "provider_tts_settings.trigger_keywords": {
+                        "description": "TTS 触发关键词",
+                        "hint": "用户消息包含任意关键词时强制触发语音回复（不区分大小写）。",
+                        "type": "list",
+                        "items": {"type": "string"},
+                        "condition": {
+                            "provider_tts_settings.enable": True,
+                            "provider_tts_settings.keyword_trigger_enable": True,
+                        },
+                    },
+                    "provider_tts_settings.command_trigger_enable": {
+                        "description": "指令强制触发语音",
+                        "hint": "开启后，支持使用 /tts <内容> 或 /语音 <内容> 指令强制本次回复转为语音发送。",
+                        "type": "bool",
+                        "condition": {
+                            "provider_tts_settings.enable": True,
+                        },
+                    },
+                    "provider_tts_settings.force_trigger_system_prompt": {
+                        "description": "强制触发时附带语音提示",
+                        "hint": "通过关键词或指令强制触发语音时，临时告知模型本次回复会自动转为语音发送，避免模型误判无法发语音。",
+                        "type": "bool",
+                        "condition": {
+                            "provider_tts_settings.enable": True,
+                        },
+                    },
+                    "provider_tts_settings.force_trigger_cooldown": {
+                        "description": "强制触发冷却时间（秒）",
+                        "hint": "限制同一会话通过关键词或指令强制触发语音的最小间隔（秒），0 表示不限制，管理员豁免。",
+                        "type": "int",
                         "condition": {
                             "provider_tts_settings.enable": True,
                         },

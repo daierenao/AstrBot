@@ -8,6 +8,7 @@ from .provider import ProviderCommands
 from .sandbox import SandboxCommand
 from .setunset import SetUnsetCommands
 from .sid import SIDCommand
+from .tts import TTSCommand, TTSCommandTriggerFilter
 
 __all__ = [
     "AdminCommands",
@@ -18,4 +19,6 @@ __all__ = [
     "SandboxCommand",
     "SetUnsetCommands",
     "SIDCommand",
+    "TTSCommand",
+    "TTSCommandTriggerFilter",
 ]

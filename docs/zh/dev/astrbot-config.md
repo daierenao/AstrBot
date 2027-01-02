@@ -183,7 +183,12 @@ AstrBot 默认配置如下：
         "provider_id": "",
         "dual_output": false,
         "use_file_service": false,
-        "trigger_probability": 1.0
+        "trigger_probability": 1.0,
+        "keyword_trigger_enable": false,
+        "trigger_keywords": ["发语音", "发条语音", "用语音", "语音回复", "念给我听"],
+        "command_trigger_enable": false,
+        "force_trigger_system_prompt": true,
+        "force_trigger_cooldown": 0
     },
     "provider_ltm_settings": {
         "group_icl_enable": false,
@@ -625,6 +630,26 @@ Agent 执行方式与运行时配置（旧版配置会在加载时自动迁移�
 #### `provider_tts_settings.trigger_probability`
 
 TTS 触发概率。默认为 `1.0`（始终触发），可设为 `0.0` 到 `1.0` 之间的浮点数按概率触发语音回复。
+
+#### `provider_tts_settings.keyword_trigger_enable`
+
+是否启用关键词强制触发语音。默认为 `false`。启用后，当用户消息包含 `trigger_keywords` 中的任意关键词时，会绕过 `trigger_probability` 强制将本次回复转为语音发送。
+
+#### `provider_tts_settings.trigger_keywords`
+
+关键词强制触发语音的关键词列表，不区分大小写。默认为 `["发语音", "发条语音", "用语音", "语音回复", "念给我听"]`。
+
+#### `provider_tts_settings.command_trigger_enable`
+
+是否启用指令强制触发语音。默认为 `false`。启用后，支持使用 `/tts <内容>` 或 `/语音 <内容>` 指令强制本次回复转为语音发送。
+
+#### `provider_tts_settings.force_trigger_system_prompt`
+
+是否在通过关键词或指令强制触发语音时，向模型临时注入简短系统提示。默认为 `true`，用于告知模型本次回复会自动转为语音发送，避免模型误判自己没有语音发送能力。
+
+#### `provider_tts_settings.force_trigger_cooldown`
+
+同一会话通过关键词或指令强制触发语音的冷却时间（秒）。默认为 `0`（不限制），管理员豁免冷却限制。
 
 #### `provider_ltm_settings`
 

@@ -154,6 +154,26 @@
         "trigger_probability": {
           "description": "TTS Trigger Probability",
           "hint": "Trigger voice replies based on a random probability."
+        },
+        "keyword_trigger_enable": {
+          "description": "Keyword Force-Trigger Voice",
+          "hint": "When enabled, bypasses trigger probability and forces a voice reply if the user message contains any trigger keyword."
+        },
+        "trigger_keywords": {
+          "description": "TTS Trigger Keywords",
+          "hint": "Force a voice reply when a user message contains any of these keywords (case-insensitive)."
+        },
+        "command_trigger_enable": {
+          "description": "Command Force-Trigger Voice",
+          "hint": "When enabled, supports /tts <content> (alias /语音 <content>) to force the reply to be sent as voice."
+        },
+        "force_trigger_system_prompt": {
+          "description": "Attach Voice Hint on Force Trigger",
+          "hint": "Temporarily inform the model that its reply will be automatically converted to voice on keyword or command triggers so it does not claim it cannot send voice messages."
+        },
+        "force_trigger_cooldown": {
+          "description": "Force-Trigger Cooldown (Seconds)",
+          "hint": "Minimum interval in seconds between keyword or command forced voice triggers per session. Set to 0 to disable. Admins are exempt."
         }
       }
     },

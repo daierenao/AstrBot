@@ -15,6 +15,11 @@ from astrbot.core.platform.astr_message_event import AstrMessageEvent
 from astrbot.core.platform.message_type import MessageType
 from astrbot.core.star.star import star_map
 from astrbot.core.star.star_handler import EventType, star_handlers_registry
+from astrbot.core.tts_trigger import (
+    TTS_KEYWORD_CHECKED_EXTRA_KEY,
+    is_tts_force_triggered,
+    maybe_activate_keyword_tts_trigger,
+)
 from astrbot.core.utils.media_utils import resolve_image_ref_to_base64_data
 from astrbot.core.utils.plugin_scope import PluginInvocation
 
@@ -329,15 +334,26 @@ class ResultDecorateStage(Stage):
             tts_provider = await context.get_using_tts_provider_async(
                 event.unified_msg_origin,
             )
+            tts_cfg = context.get_config(umo=event.unified_msg_origin).get(
+                "provider_tts_settings", {}
+            )
+            tts_enabled = bool(tts_cfg.get("enable", False))
+            if (
+                tts_enabled
+                and tts_provider
+                and result.is_llm_result()
+                and event.get_extra(TTS_KEYWORD_CHECKED_EXTRA_KEY) is not True
+                and not is_tts_force_triggered(event)
+            ):
+                maybe_activate_keyword_tts_trigger(event, tts_cfg)
+            tts_force_trigger = is_tts_force_triggered(event)
 
             should_tts = (
-                bool(
-                    context.get_config(umo=event.unified_msg_origin)[
-                        "provider_tts_settings"
-                    ]["enable"]
-                )
+                tts_enabled
                 and result.is_llm_result()
-                and random.random() <= self.tts_trigger_probability
+                and (
+                    tts_force_trigger or random.random() <= self.tts_trigger_probability
+                )
                 and tts_provider
             )
             if should_tts and not tts_provider:
